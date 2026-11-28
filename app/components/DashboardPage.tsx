@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, CirclePlus, Clock3, Cloud, List, Wallet } from "lucide-react";
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 import { DataIssue } from "@/components/DataIssue";
 import { LoadingState } from "@/components/LoadingState";
 import { useAuthUser } from "@/components/AuthUserProvider";
@@ -80,11 +80,10 @@ export function DashboardPage() {
                 <div className="expense-chart-layout">
                   <div className="donut-wrap" role="img" aria-label={`Biểu đồ tròn chi tiêu tháng này, tổng ${formatVND(expense)}`}>
                     <ResponsiveContainer width="100%" height={190}>
-                      <PieChart accessibilityLayer>
+                      <PieChart>
                         <Pie data={chartData} dataKey="amount" nameKey="name" innerRadius={52} outerRadius={76} paddingAngle={2} isAnimationActive={false}>
                           {chartData.map((item, index) => <Cell key={item.name} fill={CHART_COLORS[index % CHART_COLORS.length]} />)}
                         </Pie>
-                        <Tooltip formatter={(value) => formatVND(Number(value))} />
                       </PieChart>
                     </ResponsiveContainer>
                     <div className="donut-center" aria-hidden="true"><span>TỔNG CHI</span><strong>{formatVND(expense)}</strong></div>
