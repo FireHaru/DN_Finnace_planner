@@ -4,9 +4,15 @@ CREATE TABLE IF NOT EXISTS "user" (
   email TEXT NOT NULL UNIQUE,
   "emailVerified" BOOLEAN NOT NULL DEFAULT FALSE,
   image TEXT,
+  username TEXT,
   "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
   "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE "user"
+  ADD COLUMN IF NOT EXISTS username TEXT;
+
+CREATE UNIQUE INDEX IF NOT EXISTS user_username_unique_idx ON "user" (username);
 
 CREATE TABLE IF NOT EXISTS session (
   id TEXT PRIMARY KEY,

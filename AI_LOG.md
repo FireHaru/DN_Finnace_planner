@@ -1,0 +1,24 @@
+# AI_LOG – Nhật ký sử dụng AI
+
+> Mức AI của bài này: **Mức 3** (cần đối chiếu Hướng dẫn sử dụng AI của môn học; chưa có hướng dẫn để xác định chính xác).
+> Khai báo trung thực không bị trừ điểm. Không khai báo = vi phạm liêm chính học thuật.
+
+| Ngày | Công cụ | Việc nhờ AI | Prompt (tóm tắt) | Kết quả dùng thế nào | Mình đã kiểm chứng / sửa gì | Commit/PR |
+|---|---|---|---|---|---|---|
+| 2026-11-25 | Copilot (SDK trong VS Code; model không ghi nhận) | Cập nhật hướng dẫn cấu hình Neon trên Vercel | Dùng SQL Neon trên Vercel và hướng dẫn biến môi trường | Dùng hướng dẫn trong README | Kiểm tra hướng dẫn và giữ thông tin bí mật trong file môi trường, không đưa giá trị bí mật vào Git | `6ab7b80` |
+| 2026-11-25–26 | Copilot (SDK trong VS Code; model không ghi nhận) | Cải thiện chức năng quỹ và giao diện responsive | Thêm tiền vào quỹ mục tiêu, thay emoji bằng icon React, sửa cách hiển thị logo trên màn hình nhỏ | Dùng các thay đổi trong ứng dụng | Xem giao diện và tiếp tục phản hồi về cách hiển thị trên điện thoại/khi thu nhỏ cửa sổ | Không ghi nhận |
+| 2026-11-25–26 | Copilot (SDK trong VS Code; model không ghi nhận) | Thêm đăng nhập, quản lý tài khoản và tách dữ liệu theo tài khoản | Thêm đăng nhập; xử lý lỗi `BETTER_AUTH_SECRET`; không cố định tên hiển thị | Dùng Better Auth và lọc dữ liệu tài chính theo tài khoản | Kiểm tra cấu hình secret và các thay đổi; cần chạy `db/schema.sql` trên Neon trước khi dùng schema mới | `2154f22` |
+| 2026-11-26 | Copilot (SDK trong VS Code; model không ghi nhận) | Cập nhật hướng dẫn dùng `.env` Dùng nội dung tài liệu đã cập nhật | Xác nhận file môi trường không được đưa vào Git; không ghi giá trị bí mật trong nhật ký này | `49ae887` |
+| 2026-11-26 | Copilot (SDK trong VS Code; model không ghi nhận) | Chỉnh giao diện đăng nhập và hộp thoại xóa giao dịch | Đặt form đăng nhập responsive; thiết kế hộp thoại xóa ở giữa màn hình | Dùng bản giao diện sau khi phản hồi và yêu cầu thiết kế lại | Chạy lint, test, typecheck và build; người dùng phản hồi bản đăng nhập đầu tiên chưa đạt yêu cầu thẩm mỹ | Chưa commit |
+| 2026-11-26 | Copilot (SDK trong VS Code; model không ghi nhận) | Thêm dấu chấm phân tách hàng nghìn cho ô nhập tiền | Tự thêm dấu `.` mỗi 3 chữ số khi nhập số tiền | Áp dụng cho giao dịch, chi phí mục tiêu và góp quỹ; bỏ dấu phân tách trước khi kiểm tra và lưu | Chạy lint, test (4/4), typecheck và build; thêm test cho định dạng và giá trị gửi đi | Chưa commit |
+| 2026-11-28 | Copilot (SDK trong VS Code; model không ghi nhận) | Thêm chức năng chỉnh sửa thông tin cá nhân | Thêm hộp thoại chỉnh sửa họ tên tại thẻ hồ sơ/sidebar và avatar trên thanh công cụ | Tên người dùng được cập nhật qua Better Auth, email giữ ở trạng thái chỉ xem | Chạy kiểm tra lint, typecheck, test và build | Chưa commit |
+| 2026-11-29 | Copilot (SDK trong VS Code; model không ghi nhận) | Thêm đăng nhập bằng số điện thoại và mật khẩu | Tích hợp Better Auth Phone Number, xác minh OTP bằng Twilio và cập nhật giao diện hồ sơ/đăng nhập | Người dùng liên kết số điện thoại đã xác minh vào tài khoản hiện có | Chạy lint, test, typecheck và build; cần cấu hình Twilio và chạy lại `db/schema.sql` trên Neon | Chưa commit |
+| 2026-11-29 | Copilot (SDK trong VS Code; model không ghi nhận) | Thay đăng nhập số điện thoại bằng tên đăng nhập | Bỏ OTP/Twilio; thêm tên đăng nhập duy nhất, đăng nhập bằng email hoặc tên đăng nhập | Người dùng mới đặt tên đăng nhập khi đăng ký; tài khoản hiện có có thể thêm trong thông tin cá nhân | Chạy lint, test, typecheck và build; cần chạy lại `db/schema.sql` trên Neon để thêm cột tên đăng nhập | Chưa commit |
+| 2026-11-29 | Copilot (SDK trong VS Code; model không ghi nhận) | Không cho thay đổi tên đăng nhập sau khi đặt | Bật username bất biến trong Better Auth và khóa trường trong hồ sơ | Tài khoản hiện có chưa có username vẫn có thể đặt lần đầu | Chạy typecheck và lint | Chưa commit |
+| 2026-11-29 | Copilot (SDK trong VS Code; model không ghi nhận) | Thêm ảnh đại diện tài khoản | Cho chọn ảnh, thu nhỏ ảnh trên trình duyệt rồi lưu vào trường ảnh hồ sơ | Hiển thị ảnh ở sidebar, thanh trên và phần xem trước hồ sơ | Chạy lint, typecheck, test và build | Chưa commit |
+
+## Tự đánh giá cuối bài
+
+- **Phần mình tự làm hoàn toàn:** Lên ý tưởng thiết kế và định hướng code nền cho ứng dụng; AI hỗ trợ triển khai và chỉnh sửa theo yêu cầu.
+- **Phần AI giúp nhiều nhất và mình đã hiểu nó thế nào:** AI hỗ trợ chuyển đổi và chỉnh sửa code, thiết kế giao diện, xác thực tài khoản và kiểm tra lỗi. Với ô nhập tiền, giá trị hiển thị được định dạng có dấu chấm, còn dấu chấm được loại bỏ trước khi xác thực để ứng dụng lưu số nguyên.
+- **Một lần AI sai và cách mình phát hiện:** Bản giao diện đăng nhập đầu tiên không phù hợp với yêu cầu thẩm mỹ. Nhận ra khi xem kết quả, phản hồi rằng giao diện chưa đạt và yêu cầu thiết kế lại.

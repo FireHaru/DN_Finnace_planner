@@ -1,5 +1,6 @@
 import "server-only";
 import { betterAuth } from "better-auth";
+import { username } from "better-auth/plugins";
 import { neonConfig, Pool } from "@neondatabase/serverless";
 import WebSocket from "ws";
 
@@ -40,6 +41,15 @@ export const auth = betterAuth({
   database: pool,
   secret,
   baseURL,
+  plugins: [
+    username({
+      displayUsername: false,
+      immutableUsername: true,
+      minUsernameLength: 3,
+      maxUsernameLength: 30,
+      usernameValidator: (value) => /^[a-zA-Z0-9_.]+$/.test(value),
+    }),
+  ],
   emailAndPassword: {
     enabled: true,
   },
