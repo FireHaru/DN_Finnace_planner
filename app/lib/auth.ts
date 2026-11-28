@@ -1,33 +1,15 @@
 import "server-only";
 import { betterAuth } from "better-auth";
 import { username } from "better-auth/plugins";
-import { neonConfig, Pool } from "@neondatabase/serverless";
-import WebSocket from "ws";
-
-neonConfig.webSocketConstructor = WebSocket;
-
-const connectionString = process.env.DATABASE_URL;
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { prisma } from "@/lib/prisma";
 const secret = process.env.BETTER_AUTH_SECRET;
-
-if (!connectionString) {
-  throw new Error("Thiếu DATABASE_URL. Hãy cấu hình kết nối Neon theo README.");
-}
 
 if (!secret || secret.length < 32) {
   throw new Error(
     "BETTER_AUTH_SECRET chưa hợp lệ. Hãy tạo secret bằng `node -e \"console.log(require('node:crypto').randomBytes(32).toString('base64url'))\"` rồi đặt vào .env.local.",
   );
 }
-
-const globalForAuth = globalThis as typeof globalThis & {
-  betterAuthPool?: Pool;
-};
-
-const pool =
-  globalForAuth.betterAuthPool ??
-  new Pool({ connectionString, max: 1 });
-
-globalForAuth.betterAuthPool = pool;
 
 const baseURL =
   process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
@@ -37,10 +19,21 @@ const baseURL =
         ? `https://${process.env.VERCEL_URL}`
         : "http://localhost:3000");
 
+const socialProviders =
+  process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
+    ? {
+        github: {
+          clientId: process.env.GITHUB_CLIENT_ID,
+          clientSecret: process.env.GITHUB_CLIENT_SECRET,
+        },
+      }
+    : undefined;
+
 export const auth = betterAuth({
-  database: pool,
+  database: prismaAdapter(prisma, { provider: "postgresql" }),
   secret,
   baseURL,
+  ...(socialProviders ? { socialProviders } : {}),
   plugins: [
     username({
       displayUsername: false,

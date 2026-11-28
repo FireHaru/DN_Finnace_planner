@@ -1,0 +1,2 @@
+ALTER TABLE "wishlist"
+ADD COLUMN IF NOT EXISTS "deadline" DATE;

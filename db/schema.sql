@@ -87,6 +87,7 @@ CREATE TABLE IF NOT EXISTS wishlist (
   )),
   saved_amount NUMERIC(18, 0) NOT NULL DEFAULT 0 CHECK (saved_amount >= 0),
   notified INTEGER[] NOT NULL DEFAULT '{}',
+  deadline DATE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -96,6 +97,9 @@ ALTER TABLE wishlist
 
 ALTER TABLE wishlist
   ADD COLUMN IF NOT EXISTS saved_amount NUMERIC(18, 0) NOT NULL DEFAULT 0 CHECK (saved_amount >= 0);
+
+ALTER TABLE wishlist
+  ADD COLUMN IF NOT EXISTS deadline DATE;
 
 CREATE INDEX IF NOT EXISTS wishlist_created_at_idx ON wishlist (created_at DESC);
 CREATE INDEX IF NOT EXISTS wishlist_user_created_at_idx ON wishlist (user_id, created_at DESC);

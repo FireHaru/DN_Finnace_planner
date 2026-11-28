@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowRight,
+  Github,
   Leaf,
   LoaderCircle,
   LockKeyhole,
@@ -15,10 +16,11 @@ import {
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { isValidUsername } from "@/lib/username";
+import { Button } from "@/components/ui/button";
 
-type AuthFormProps = { mode: "login" | "register" };
+type AuthFormProps = { mode: "login" | "register"; githubEnabled: boolean };
 
-export function AuthForm({ mode }: AuthFormProps) {
+export function AuthForm({ mode, githubEnabled }: AuthFormProps) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
@@ -57,6 +59,21 @@ export function AuthForm({ mode }: AuthFormProps) {
 
       router.replace("/");
       router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không thể kết nối máy chủ.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function handleGithubSignIn() {
+    setPending(true);
+    setError(null);
+    try {
+      const result = await authClient.signIn.social({ provider: "github", callbackURL: "/" });
+      if (result.error) {
+        setError(result.error.message ?? "Không thể đăng nhập bằng GitHub.");
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không thể kết nối máy chủ.");
     } finally {
@@ -205,11 +222,19 @@ export function AuthForm({ mode }: AuthFormProps) {
             </label>
 
             {error && <p className="auth-error" role="alert">{error}</p>}
-            <button className="button button-primary auth-submit" disabled={pending} type="submit">
+            <Button className="button button-primary auth-submit" disabled={pending} type="submit">
               {pending && <LoaderCircle aria-hidden="true" className="auth-spinner" size={16} />}
               {isRegister ? "Tạo tài khoản" : "Đăng nhập"}
               {!pending && <ArrowRight aria-hidden="true" size={17} />}
-            </button>
+            </Button>
+            {githubEnabled && (
+              <>
+                <div className="auth-divider"><span>hoặc</span></div>
+                <Button className="button button-outline auth-submit" disabled={pending} onClick={() => void handleGithubSignIn()} type="button" variant="outline">
+                  <Github aria-hidden="true" size={17} /> Tiếp tục với GitHub
+                </Button>
+              </>
+            )}
           </form>
 
           <p className="auth-switch">

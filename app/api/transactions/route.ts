@@ -1,48 +1,35 @@
 import { NextResponse } from "next/server";
-import { getSql } from "@/lib/db";
-import { transactionSchema } from "@/lib/finance";
+import { z } from "zod";
+import { listTransactionsForUser, requireUser, UnauthenticatedError } from "@/lib/dal";
 import { apiError, authenticationRequiredResponse } from "@/lib/http";
-import { getAuthSession } from "@/lib/auth-session";
+import { CATEGORIES } from "@/lib/finance";
 
 export const runtime = "nodejs";
 
-export async function GET() {
+const filtersSchema = z.object({
+  period: z.enum(["this", "last", "all"]).default("all"),
+  type: z.enum(["all", "INCOME", "EXPENSE"]).default("all"),
+  category: z.enum(["all", ...CATEGORIES]).default("all"),
+  query: z.string().max(120).default(""),
+});
+
+export async function GET(request: Request) {
   try {
-    const session = await getAuthSession();
-    if (!session) return authenticationRequiredResponse();
+    const user = await requireUser();
+    const url = new URL(request.url);
+    const filters = filtersSchema.safeParse({
+      period: url.searchParams.get("period") ?? "all",
+      type: url.searchParams.get("type") ?? "all",
+      category: url.searchParams.get("category") ?? "all",
+      query: url.searchParams.get("q") ?? "",
+    });
+    if (!filters.success) {
+      return NextResponse.json({ error: filters.error.issues[0]?.message ?? "Bộ lọc không hợp lệ." }, { status: 400 });
+    }
 
-    const rows = await getSql().query(
-      `SELECT id, type, amount, description, category, to_char(date, 'YYYY-MM-DD') AS date
-       FROM transactions WHERE user_id = $1 ORDER BY date DESC, created_at DESC`,
-      [session.user.id],
-    );
-    return NextResponse.json(
-      rows.map((row) => ({ ...row, amount: Number(row.amount) })),
-    );
+    return NextResponse.json(await listTransactionsForUser(user.id, filters.data));
   } catch (error) {
-    return apiError(error);
-  }
-}
-
-export async function POST(request: Request) {
-  try {
-    const session = await getAuthSession();
-    if (!session) return authenticationRequiredResponse();
-
-    const input = transactionSchema.parse(await request.json());
-    const [, rows] = await getSql().transaction((sql) => [
-      sql`SELECT id FROM finance_fund_lock WHERE id = 1 FOR UPDATE`,
-      sql`INSERT INTO transactions (user_id, type, amount, description, category, date)
-          VALUES (${session.user.id}, ${input.type}, ${input.amount}, ${input.description}, ${input.category}, ${input.date})
-          RETURNING id, type, amount, description, category, to_char(date, 'YYYY-MM-DD') AS date`,
-    ]);
-    const transaction = rows[0];
-    if (!transaction) throw new Error("Neon không trả về giao dịch vừa tạo.");
-    return NextResponse.json(
-      { ...transaction, amount: Number(transaction.amount) },
-      { status: 201 },
-    );
-  } catch (error) {
+    if (error instanceof UnauthenticatedError) return authenticationRequiredResponse();
     return apiError(error);
   }
 }

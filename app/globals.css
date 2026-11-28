@@ -1,5 +1,20 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-primary: var(--green);
+  --color-primary-foreground: #fff;
+  --color-background: var(--ui-background);
+  --color-input: var(--ui-border);
+  --color-accent: var(--ui-accent);
+  --color-accent-foreground: var(--ui-accent-foreground);
+}
+
 :root {
   color-scheme: light;
+  --ui-background: #fff;
+  --ui-border: #e6e9e3;
+  --ui-accent: #e7efe8;
+  --ui-accent-foreground: #284f3e;
   --ink: #26372f;
   --ink-soft: #66746d;
   --ink-faint: #929b95;
@@ -14,6 +29,36 @@
   --blue: #7695a2;
   --shadow: 0 12px 32px rgb(42 56 46 / 5%);
 }
+
+.dark {
+  color-scheme: dark;
+  --ui-background: #1d2620;
+  --ui-border: #3a463d;
+  --ui-accent: #2a4032;
+  --ui-accent-foreground: #cfe0d1;
+  --ink: #e8eee8;
+  --ink-soft: #bac6bb;
+  --ink-faint: #89978d;
+  --green-pale: #25372c;
+  --cream: #141a16;
+  --paper: #1d2620;
+  --line: #354138;
+}
+.dark body, .dark .app-layout { background: var(--cream); color: var(--ink); }
+.dark .sidebar, .dark .topbar { border-color: #303a32; background: #19211b; }
+.dark .brand, .dark .profile-copy strong, .dark .panel-heading h2, .dark .transaction-name strong,
+.dark .recent-description strong, .dark .wish-card h2, .dark .modal-heading h2 { color: #e5ece5; }
+.dark .side-tip, .dark .panel, .dark .stat-card, .dark .wish-card, .dark .transaction-panel,
+.dark .modal-card, .dark .profile-modal-user { border-color: #354138; background: #202a23; }
+.dark .balance-card { background: #294337; }
+.dark .top-search, .dark .form-field input, .dark .form-field select, .dark .profile-input-wrap,
+.dark .donut-center, .dark .profile-modal .form-field input[readonly] { border-color: #3a463d; background: #18211b; color: #e0e8e0; }
+.dark .transaction-table th, .dark .transaction-table td, .dark .wish-card-footer, .dark .modal-actions { border-color: #354138; }
+.dark .transaction-table th, .dark .date-cell, .dark .stat-heading, .dark .wish-card-category,
+.dark .wish-progress-heading, .dark .profile-copy span, .dark .breadcrumb { color: #aab8ad; }
+.dark .recent-row, .dark .transaction-card { border-color: #354138; }
+.dark .mobile-nav { border-color: #354138; background: #19211b; }
+.dark .nav-link.active, .dark .wish-filter.selected { background: #2a4032; color: #cfe0d1; }
 
 * { box-sizing: border-box; }
 html { min-width: 320px; background: var(--cream); }
@@ -117,9 +162,10 @@ a { color: inherit; text-decoration: none; }
 .panel-heading p { margin: 5px 0 0; color: #9aa29c; font-size: 10px; }
 .panel-period { background: #f2f4ee; color: #839087; }
 .expense-chart-layout { display: grid; min-height: 207px; grid-template-columns: minmax(150px, .85fr) 1.25fr; align-items: center; gap: 20px; padding: 9px 3px 0; }
-.donut-wrap { display: grid; place-items: center; }
+.donut-wrap { position: relative; display: grid; min-width: 0; place-items: center; }
 .donut-chart { display: grid; width: 162px; height: 162px; place-items: center; border-radius: 50%; }
 .donut-center { display: flex; width: 107px; height: 107px; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: 50%; background: #fff; }
+.donut-wrap .donut-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
 .donut-center span { color: #a0a8a1; font-size: 8px; font-weight: 700; letter-spacing: .8px; }
 .donut-center strong { max-width: 94px; overflow: hidden; color: #3a4b40; font-family: "Manrope", sans-serif; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .category-list { display: grid; align-content: center; gap: 10px; }
@@ -269,6 +315,8 @@ a { color: inherit; text-decoration: none; }
 .not-found p { max-width: 320px; margin: 8px 0 17px; color: #8c978e; font-size: 11px; line-height: 1.6; }
 
 .modal-backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 18px; background: rgb(28 39 32 / 40%); backdrop-filter: blur(3px); }
+.ui-dialog-overlay { display: block; }
+.ui-dialog-content { position: fixed; top: 50%; left: 50%; z-index: 61; transform: translate(-50%, -50%); }
 .modal-card { width: min(100%, 440px); max-height: min(91vh, 700px); overflow: auto; padding: 22px; border: 1px solid #e9ebe5; border-radius: 16px; background: #fff; box-shadow: 0 24px 80px rgb(27 43 33 / 20%); }
 .delete-confirm-card { display: grid; width: min(100%, 410px); justify-items: center; padding: 26px; border-radius: 18px; text-align: center; }
 .delete-confirm-icon { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 16px; background: #fbefec; color: #b96652; }
@@ -301,6 +349,8 @@ a { color: inherit; text-decoration: none; }
 .form-field select { height: 39px; }
 .form-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
 .form-error { margin: -4px 0 0; color: #bb634c; font-size: 10px; line-height: 1.5; }
+.form-field-error { color: #bb634c; font-size: 10px; line-height: 1.4; }
+.wish-deadline-guidance { margin: 8px 0 0; color: #68806d; font-size: 8px; line-height: 1.5; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; padding-top: 13px; border-top: 1px solid #eef0eb; }
 .profile-modal { width: min(100%, 420px); }
 .profile-modal-user { display: flex; align-items: center; gap: 11px; margin-bottom: 2px; padding: 12px; border: 1px solid #e9ede5; border-radius: 12px; background: #fafbf8; }
@@ -528,6 +578,8 @@ a { color: inherit; text-decoration: none; }
 .auth-input-wrap input { width: 100%; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: #34463a; font-size: 12px; font-weight: 400; }
 .auth-input-wrap input::placeholder { color: #adb7ae; }
 .auth-submit { display: flex; width: 100%; min-height: 47px; justify-content: space-between; margin-top: 3px; padding: 0 16px; font-size: 12px; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 0; color: #929b95; font-size: 10px; }
+.auth-divider::before, .auth-divider::after { height: 1px; flex: 1; background: #e9ebe5; content: ""; }
 .auth-spinner { animation: spin .8s linear infinite; }
 .auth-error { margin: -4px 0 0; color: #b35345; font-size: 11px; line-height: 1.5; }
 .auth-switch { margin: 23px 0 0; color: #828b84; font-size: 11px; text-align: center; }

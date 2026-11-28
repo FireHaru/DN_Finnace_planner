@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, CirclePlus, Clock3, Cloud, List, Wallet } from "lucide-react";
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { DataIssue } from "@/components/DataIssue";
 import { LoadingState } from "@/components/LoadingState";
 import { useAuthUser } from "@/components/AuthUserProvider";
@@ -10,7 +11,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { TransactionDialog } from "@/components/TransactionDialog";
 import { useFinance } from "@/components/FinanceProvider";
 import { WISH_CATEGORY_ICONS } from "@/components/wish-category-icons";
-import { availableBalanceOf, CATEGORY_LABEL, formatVND, isInMonth, progressPercent } from "@/lib/finance";
+import { balanceOf, CATEGORY_LABEL, formatVND, isInMonth, progressPercent } from "@/lib/finance";
 
 const CHART_COLORS = ["#39705c", "#e7b66b", "#d68168", "#7896a4", "#93a77a", "#b5869c", "#8379a4", "#c5b9a2"];
 
@@ -18,7 +19,7 @@ export function DashboardPage() {
   const user = useAuthUser();
   const { transactions, wishlist, loading, error, refresh } = useFinance();
   const [adding, setAdding] = useState(false);
-  const balance = availableBalanceOf(transactions, wishlist);
+  const balance = balanceOf(transactions);
   const currentMonth = transactions.filter((transaction) => isInMonth(transaction.date));
   const income = currentMonth.filter((transaction) => transaction.type === "INCOME").reduce((sum, item) => sum + item.amount, 0);
   const expense = currentMonth.filter((transaction) => transaction.type === "EXPENSE").reduce((sum, item) => sum + item.amount, 0);
@@ -31,14 +32,10 @@ export function DashboardPage() {
       }, {}),
   ).sort(([, first], [, second]) => second - first);
   const recent = [...transactions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
-  const gradient = categories.reduce<{ stops: string[]; total: number }>(
-    (result, [, amount], index) => {
-      const end = result.total + (expense > 0 ? (amount / expense) * 100 : 0);
-      result.stops.push(`${CHART_COLORS[index % CHART_COLORS.length]} ${result.total.toFixed(2)}% ${end.toFixed(2)}%`);
-      return { stops: result.stops, total: end };
-    },
-    { stops: [], total: 0 },
-  ).stops.join(", ");
+  const chartData = categories.map(([category, amount]) => ({
+    name: CATEGORY_LABEL[category as keyof typeof CATEGORY_LABEL],
+    amount,
+  }));
   const dateLabel = new Intl.DateTimeFormat("vi-VN", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
 
   return (
@@ -54,9 +51,9 @@ export function DashboardPage() {
         <>
           <section className="summary-grid" aria-label="Tổng quan tài chính">
             <article className="balance-card">
-              <div className="balance-card-top"><span className="balance-label"><Wallet size={16} /> Số dư khả dụng</span><span className="balance-period">MỌI THỜI ĐIỂM</span></div>
+              <div className="balance-card-top"><span className="balance-label"><Wallet size={16} /> Số dư hiện tại</span><span className="balance-period">MỌI THỜI ĐIỂM</span></div>
               <p className="balance-value">{formatVND(balance)}</p>
-              <div className="balance-bottom"><span>Sau khi trừ tiền đã bỏ vào quỹ</span><span className="balance-decoration">● ● ●</span></div>
+              <div className="balance-bottom"><span>Tổng thu nhập trừ tổng chi tiêu</span><span className="balance-decoration">● ● ●</span></div>
               <span className="balance-orb balance-orb-one" /><span className="balance-orb balance-orb-two" />
             </article>
             <article className="stat-card">
@@ -81,10 +78,16 @@ export function DashboardPage() {
                 <div className="empty-chart"><span className="empty-chart-icon"><List size={20} /></span><strong>Chưa có khoản chi nào</strong><span>Giao dịch chi tiêu sẽ hiện ở đây.</span></div>
               ) : (
                 <div className="expense-chart-layout">
-                  <div className="donut-wrap">
-                    <div className="donut-chart" style={{ background: `conic-gradient(${gradient})` }}>
-                      <div className="donut-center"><span>TỔNG CHI</span><strong>{formatVND(expense)}</strong></div>
-                    </div>
+                  <div className="donut-wrap" role="img" aria-label={`Biểu đồ tròn chi tiêu tháng này, tổng ${formatVND(expense)}`}>
+                    <ResponsiveContainer width="100%" height={190}>
+                      <PieChart accessibilityLayer>
+                        <Pie data={chartData} dataKey="amount" nameKey="name" innerRadius={52} outerRadius={76} paddingAngle={2} isAnimationActive={false}>
+                          {chartData.map((item, index) => <Cell key={item.name} fill={CHART_COLORS[index % CHART_COLORS.length]} />)}
+                        </Pie>
+                        <Tooltip formatter={(value) => formatVND(Number(value))} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="donut-center" aria-hidden="true"><span>TỔNG CHI</span><strong>{formatVND(expense)}</strong></div>
                   </div>
                   <div className="category-list">
                     {categories.map(([category, amount], index) => (
@@ -96,6 +99,17 @@ export function DashboardPage() {
                       </div>
                     ))}
                   </div>
+                  <table className="sr-only">
+                    <caption>Chi tiêu theo danh mục trong tháng này, tổng {formatVND(expense)}</caption>
+                    <thead><tr><th scope="col">Danh mục</th><th scope="col">Số tiền</th><th scope="col">Tỷ lệ</th></tr></thead>
+                    <tbody>{categories.map(([category, amount]) => (
+                      <tr key={category}>
+                        <th scope="row">{CATEGORY_LABEL[category as keyof typeof CATEGORY_LABEL]}</th>
+                        <td>{formatVND(amount)}</td>
+                        <td>{expense ? Math.round((amount / expense) * 100) : 0}%</td>
+                      </tr>
+                    ))}</tbody>
+                  </table>
                 </div>
               )}
             </article>
@@ -110,7 +124,7 @@ export function DashboardPage() {
               ) : (
                 <div className="goal-list">
                   {wishlist.slice(0, 4).map((wish, index) => {
-                    const progress = progressPercent(wish.savedAmount, wish.cost);
+                    const progress = progressPercent(balance, wish.cost);
                     const Icon = WISH_CATEGORY_ICONS[wish.category];
                     return (
                       <div className="goal-row" key={wish.id}>

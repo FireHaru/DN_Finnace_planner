@@ -1,7 +1,16 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { Transaction, WishlistItem } from "@/lib/finance";
+import { toast } from "sonner";
+import type { MilestoneNotice, Transaction, WishlistItem } from "@/lib/finance";
+import {
+  contributeToWishlistAction,
+  deleteTransactionAction,
+  deleteWishlistAction,
+  saveTransactionAction,
+  saveWishlistAction,
+} from "@/lib/finance-actions";
+import type { FinanceActionResult } from "@/lib/finance-actions";
 
 interface FinanceContextValue {
   transactions: Transaction[];
@@ -9,8 +18,8 @@ interface FinanceContextValue {
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
-  saveTransaction: (input: Omit<Transaction, "id">, id?: string) => Promise<void>;
-  deleteTransaction: (id: string) => Promise<void>;
+  saveTransaction: (input: Omit<Transaction, "id">, id?: string) => Promise<MilestoneNotice[]>;
+  deleteTransaction: (id: string) => Promise<MilestoneNotice[]>;
   saveWish: (input: Omit<WishlistItem, "id" | "notified" | "savedAmount">, id?: string) => Promise<void>;
   contributeToWish: (id: string, amount: number) => Promise<void>;
   deleteWish: (id: string) => Promise<void>;
@@ -18,17 +27,25 @@ interface FinanceContextValue {
 
 const FinanceContext = createContext<FinanceContextValue | null>(null);
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
-  });
+async function request<T>(url: string): Promise<T> {
+  const response = await fetch(url, { cache: "no-store" });
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new Error(body?.error || "Yêu cầu không thành công. Vui lòng thử lại.");
   }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+}
+
+function unwrapAction<T>(result: FinanceActionResult<T>): T {
+  if (!result.success) throw new Error(result.message);
+  return result.data;
+}
+
+function announceMilestones(milestones: MilestoneNotice[]) {
+  for (const { name, milestone } of milestones) {
+    toast.success(`Bạn đã tiết kiệm được ${milestone}% cho "${name}"!`);
+  }
 }
 
 async function loadFinance() {
@@ -83,36 +100,31 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const saveTransaction = useCallback(async (input: Omit<Transaction, "id">, id?: string) => {
-    await request(id ? `/api/transactions/${id}` : "/api/transactions", {
-      method: id ? "PUT" : "POST",
-      body: JSON.stringify(input),
-    });
+    const result = unwrapAction(await saveTransactionAction(input, id));
     await refresh();
+    announceMilestones(result.milestones);
+    return result.milestones;
   }, [refresh]);
 
   const deleteTransaction = useCallback(async (id: string) => {
-    await request(`/api/transactions/${id}`, { method: "DELETE" });
+    const result = unwrapAction(await deleteTransactionAction(id));
     await refresh();
+    announceMilestones(result.milestones);
+    return result.milestones;
   }, [refresh]);
 
   const saveWish = useCallback(async (input: Omit<WishlistItem, "id" | "notified" | "savedAmount">, id?: string) => {
-    await request(id ? `/api/wishlist/${id}` : "/api/wishlist", {
-      method: id ? "PUT" : "POST",
-      body: JSON.stringify(input),
-    });
+    unwrapAction(await saveWishlistAction(input, id));
     await refresh();
   }, [refresh]);
 
   const contributeToWish = useCallback(async (id: string, amount: number) => {
-    await request(`/api/wishlist/${id}/contributions`, {
-      method: "POST",
-      body: JSON.stringify({ amount }),
-    });
+    unwrapAction(await contributeToWishlistAction(id, amount));
     await refresh();
   }, [refresh]);
 
   const deleteWish = useCallback(async (id: string) => {
-    await request(`/api/wishlist/${id}`, { method: "DELETE" });
+    unwrapAction(await deleteWishlistAction(id));
     await refresh();
   }, [refresh]);
 

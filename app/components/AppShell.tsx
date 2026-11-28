@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { ArrowLeftRight, ChartNoAxesCombined, Gift, LayoutDashboard, Leaf, LoaderCircle, Plus, Search, UserRound, X } from "lucide-react";
+import { ArrowLeftRight, ChartNoAxesCombined, Gift, LayoutDashboard, Leaf, LoaderCircle, Moon, Plus, Search, Sun, UserRound, X } from "lucide-react";
+import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import type { AuthUser } from "@/lib/auth";
 import { authClient } from "@/lib/auth-client";
@@ -63,6 +64,7 @@ async function resizeAvatar(file: File): Promise<string> {
 export function AppShell({ children, user }: { children: ReactNode; user: AuthUser }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { resolvedTheme, setTheme } = useTheme();
   const [profileOpen, setProfileOpen] = useState(false);
   const [displayName, setDisplayName] = useState(user.name);
   const [name, setName] = useState(user.name);
@@ -179,6 +181,14 @@ export function AppShell({ children, user }: { children: ReactNode; user: AuthUs
           <div className="breadcrumb"><span>Không gian của bạn</span><span className="breadcrumb-sl ash">/</span><strong>{currentPage}</strong></div>
           <div className="topbar-actions">
             <Link href="/giao-dich" className="top-search"><Search size={17} /><span>Tra cứu giao dịch</span></Link>
+            <button
+              aria-label={resolvedTheme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
+              className="icon-button theme-toggle"
+              onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+              type="button"
+            >
+              {resolvedTheme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+            </button>
             <SignOutButton />
             <button className="top-profile-button" type="button" onClick={openProfile} aria-label="Chỉnh sửa thông tin cá nhân">
               <ProfileAvatar className="top-avatar" image={avatarImage} initials={initials} />

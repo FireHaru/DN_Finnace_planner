@@ -73,6 +73,14 @@ export interface WishlistItem {
   priority: Priority;
   category: WishCategory;
   notified: number[];
+  deadline: string | null;
+}
+
+export const SAVINGS_MILESTONES = [50, 75, 100] as const;
+export type SavingsMilestone = (typeof SAVINGS_MILESTONES)[number];
+export interface MilestoneNotice {
+  name: string;
+  milestone: SavingsMilestone;
 }
 
 const moneySchema = z.coerce.number().int("Số tiền phải là số nguyên").positive("Số tiền phải lớn hơn 0").safe();
@@ -90,6 +98,7 @@ export const wishlistSchema = z.object({
   cost: moneySchema,
   priority: z.enum(["LOW", "MEDIUM", "HIGH"]),
   category: z.enum(WISH_CATEGORIES),
+  deadline: z.iso.date().refine((value) => value >= localDateInputValue(), "Hạn chót phải từ hôm nay trở đi"),
 });
 
 export const contributionSchema = z.object({
@@ -106,6 +115,15 @@ export function formatVND(amount: number) {
   }).format(amount);
 }
 
+export function formatMoneyInput(value: string) {
+  const digits = value.replace(/\D/g, "");
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+export function moneyInputValue(value: string) {
+  return value.replace(/\D/g, "");
+}
+
 export function balanceOf(transactions: Transaction[]) {
   return transactions.reduce(
     (balance, transaction) => balance + (transaction.type === "INCOME" ? transaction.amount : -transaction.amount),
@@ -120,6 +138,29 @@ export function availableBalanceOf(transactions: Transaction[], wishlist: Pick<W
 export function progressPercent(balance: number, cost: number) {
   if (cost <= 0) return 0;
   return Math.min(100, Math.max(0, (balance / cost) * 100));
+}
+
+export function newlyReachedMilestones(
+  previousBalance: number,
+  balance: number,
+  cost: number,
+  alreadyNotified: number[] = [],
+): SavingsMilestone[] {
+  if (cost <= 0 || balance <= previousBalance) return [];
+
+  return SAVINGS_MILESTONES.filter((milestone) => {
+    const threshold = (cost * milestone) / 100;
+    return previousBalance < threshold && balance >= threshold && !alreadyNotified.includes(milestone);
+  });
+}
+
+export function monthlySavingNeeded(cost: number, savedAmount: number, deadline: string, now = new Date()) {
+  const dueDate = new Date(`${deadline}T00:00:00`);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (Number.isNaN(dueDate.getTime()) || dueDate < today) return null;
+
+  const months = Math.max(1, (dueDate.getFullYear() - now.getFullYear()) * 12 + dueDate.getMonth() - now.getMonth());
+  return Math.ceil(Math.max(cost - savedAmount, 0) / months);
 }
 
 export function isInMonth(date: string, offset = 0, now = new Date()) {

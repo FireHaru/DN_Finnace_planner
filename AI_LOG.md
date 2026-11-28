@@ -16,6 +16,7 @@
 | 2026-11-29 | Copilot (SDK trong VS Code; model không ghi nhận) | Thay đăng nhập số điện thoại bằng tên đăng nhập | Bỏ OTP/Twilio; thêm tên đăng nhập duy nhất, đăng nhập bằng email hoặc tên đăng nhập | Người dùng mới đặt tên đăng nhập khi đăng ký; tài khoản hiện có có thể thêm trong thông tin cá nhân | Chạy lint, test, typecheck và build; cần chạy lại `db/schema.sql` trên Neon để thêm cột tên đăng nhập | Chưa commit |
 | 2026-11-29 | Copilot (SDK trong VS Code; model không ghi nhận) | Không cho thay đổi tên đăng nhập sau khi đặt | Bật username bất biến trong Better Auth và khóa trường trong hồ sơ | Tài khoản hiện có chưa có username vẫn có thể đặt lần đầu | Chạy typecheck và lint | Chưa commit |
 | 2026-11-29 | Copilot (SDK trong VS Code; model không ghi nhận) | Thêm ảnh đại diện tài khoản | Cho chọn ảnh, thu nhỏ ảnh trên trình duyệt rồi lưu vào trường ảnh hồ sơ | Hiển thị ảnh ở sidebar, thanh trên và phần xem trước hồ sơ | Chạy lint, typecheck, test và build | Chưa commit |
+| 2026-11-29 | Copilot (SDK trong VS Code; model không ghi nhận) | Hoàn thiện các yêu cầu còn thiếu của Finance Planner | Đối chiếu đề bài PDF và bổ sung Prisma 7, Server Actions, OAuth GitHub tùy chọn, bộ lọc URL, hạn chót mục tiêu, thông báo mốc, kiểm thử và CI | Dùng các thay đổi trong ứng dụng và tài liệu hướng dẫn | Chạy lint, typecheck, 14 test, Prisma validate, production build và audit dependencies; chưa chạy migration trên Neon và chưa cấu hình OAuth/deployment | Chưa commit |
 
 ## Tự đánh giá cuối bài
 
