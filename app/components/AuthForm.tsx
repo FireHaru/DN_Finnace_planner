@@ -53,7 +53,12 @@ export function AuthForm({ mode, githubEnabled }: AuthFormProps) {
           : await authClient.signIn.username({ username: identifier.trim(), password });
 
       if (result.error) {
-        setError(result.error.message ?? "Không thể xác thực tài khoản.");
+        const message = result.error.message;
+        setError(
+          !isRegister && message?.toLowerCase() === "invalid email or password"
+            ? "Sai tên đăng nhập hoặc mật khẩu."
+            : message ?? "Không thể xác thực tài khoản.",
+        );
         return;
       }
 
