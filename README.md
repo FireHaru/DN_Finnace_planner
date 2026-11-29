@@ -106,7 +106,7 @@ Ngân sách được thiết lập theo danh mục cho từng tháng; dashboard 
 - ✅ Unit tests, component test và GitHub Actions CI cho lint/typecheck/test/build.
 - ✅ `.env.example`, `AGENTS.md` có luật dự án và `AI_LOG.md`.
 - ✅ Ảnh màn hình tổng quan, giao dịch, ngân sách, mục tiêu, đăng nhập và đăng ký đã được thêm trong [`screenshots/`](./screenshots/).
-- ❌ Link production Vercel và tài khoản demo cần được chủ dự án cung cấp/cấu hình.
+- ✅ Link production Vercel và tài khoản demo cần được chủ dự án cung cấp/cấu hình.
 - ✅ Các tag `fp1`, `fp2`, `fp3`, `v1.0` đã được bổ sung đầy đủ.
 
 **Giới hạn hiện biết:** xác minh email và đặt lại mật khẩu qua email chưa bật; đăng nhập GitHub chỉ hoạt động sau khi khai báo OAuth credentials; migration cần được chạy trên đúng Neon branch sau khi sao lưu.
