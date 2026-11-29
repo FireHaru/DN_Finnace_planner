@@ -2,6 +2,26 @@
 
 Ứng dụng theo dõi thu chi và mục tiêu tiết kiệm, xây dựng bằng Next.js 16 App Router, React, TypeScript, Prisma ORM 7, Better Auth 1.7, Zod 4 và Neon Postgres. Giao diện dùng Tailwind CSS v4, Radix UI/shadcn và Recharts; hỗ trợ desktop, tablet và điện thoại.
 
+## Ảnh giao diện
+
+Ảnh giao diện desktop dùng dữ liệu mẫu; không chứa thông tin đăng nhập hoặc số liệu của tài khoản thật.
+
+| Tổng quan | Giao dịch |
+|---|---|
+| ![Màn hình tổng quan](./screenshots/overview.png) | ![Màn hình giao dịch](./screenshots/transactions.png) |
+
+| Ngân sách | Mục tiêu |
+|---|---|
+| ![Màn hình ngân sách và giao dịch định kỳ](./screenshots/budgets.png) | ![Màn hình mục tiêu tiết kiệm](./screenshots/goals.png) |
+
+| Thông tin cá nhân |
+|---|
+| ![Chỉnh sửa thông tin cá nhân](./screenshots/Profile.png) |
+
+| Đăng nhập | Tạo tài khoản |
+|---|---|
+| ![Màn hình đăng nhập](./screenshots/login.png) | ![Màn hình đăng ký](./screenshots/register.png) |
+
 ## Vercel-Managed Neon database
 
 Database của ứng dụng được tạo qua Vercel-Managed Neon integration. Vercel quản lý kết nối và billing; database bên dưới là Neon Postgres, truy cập qua Prisma 7 và PostgreSQL adapter.
@@ -85,7 +105,7 @@ Ngân sách được thiết lập theo danh mục cho từng tháng; dashboard 
 - ✅ Prisma 7, Neon PostgreSQL, Better Auth, Zod 4, Tailwind v4, Radix/shadcn, next-themes.
 - ✅ Unit tests, component test và GitHub Actions CI cho lint/typecheck/test/build.
 - ✅ `.env.example`, `AGENTS.md` có luật dự án và `AI_LOG.md`.
-- ❌ Ảnh chụp màn hình sản phẩm chưa được thêm.
+- ✅ Ảnh màn hình tổng quan, giao dịch, ngân sách, mục tiêu, đăng nhập và đăng ký đã được thêm trong [`screenshots/`](./screenshots/).
 - ❌ Link production Vercel và tài khoản demo cần được chủ dự án cung cấp/cấu hình.
 - ✅ Các tag `fp1`, `fp2`, `fp3`, `v1.0` đã được bổ sung đầy đủ.
 
