@@ -92,7 +92,7 @@ export function AuthForm({ mode, githubEnabled }: AuthFormProps) {
         <section className="auth-visual" aria-label="Giới thiệu Finance Planner">
           <div className="auth-brand">
             <span className="brand-mark"><Leaf size={19} strokeWidth={2.2} /></span>
-            <span>Finnace planner<span className="brand-dot">.</span></span>
+            <span>Mầm<span className="brand-dot">.</span></span>
           </div>
 
           <div className="auth-visual-copy">
