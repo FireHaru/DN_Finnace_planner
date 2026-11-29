@@ -11,13 +11,31 @@ if (!secret || secret.length < 32) {
   );
 }
 
+const productionBaseURL =
+  process.env.BETTER_AUTH_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "https://dn-finnace-planner.vercel.app");
+
 const baseURL =
   process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
     ? `https://${process.env.VERCEL_URL}`
-    : process.env.BETTER_AUTH_URL ??
-      (process.env.VERCEL_URL
-        ? `https://${process.env.VERCEL_URL}`
-        : "http://localhost:3000");
+    : process.env.VERCEL_ENV === "production"
+      ? productionBaseURL
+      : process.env.BETTER_AUTH_URL ??
+        (process.env.VERCEL_URL
+          ? `https://${process.env.VERCEL_URL}`
+          : "http://localhost:3000");
+
+const trustedOrigins = Array.from(
+  new Set(
+    [
+      new URL(baseURL).origin,
+      "https://dn-finnace-planner.vercel.app",
+      process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
+    ].filter((origin): origin is string => Boolean(origin)),
+  ),
+);
 
 const socialProviders =
   process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
@@ -33,6 +51,7 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   secret,
   baseURL,
+  trustedOrigins,
   ...(socialProviders ? { socialProviders } : {}),
   plugins: [
     username({
