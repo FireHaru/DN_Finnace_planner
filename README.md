@@ -87,6 +87,6 @@ Ngân sách được thiết lập theo danh mục cho từng tháng; dashboard 
 - ✅ `.env.example`, `AGENTS.md` có luật dự án và `AI_LOG.md`.
 - ❌ Ảnh chụp màn hình sản phẩm chưa được thêm.
 - ❌ Link production Vercel và tài khoản demo cần được chủ dự án cung cấp/cấu hình.
-- ❌ Các tag `fp1`, `fp2`, `fp3`, `v1.0` chưa được tạo; không tạo tag hồi tố vì sẽ mô tả sai mốc tiến độ.
+- ✅ Các tag `fp1`, `fp2`, `fp3`, `v1.0` đã được bổ sung đầy đủ.
 
 **Giới hạn hiện biết:** xác minh email và đặt lại mật khẩu qua email chưa bật; đăng nhập GitHub chỉ hoạt động sau khi khai báo OAuth credentials; migration cần được chạy trên đúng Neon branch sau khi sao lưu.
