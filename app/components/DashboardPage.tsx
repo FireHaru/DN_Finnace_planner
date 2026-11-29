@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, CirclePlus, Clock3, Cloud, List, Wallet } from "lucide-react";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 import { DataIssue } from "@/components/DataIssue";
+import { BudgetOverview } from "@/components/BudgetAlerts";
 import { LoadingState } from "@/components/LoadingState";
 import { useAuthUser } from "@/components/AuthUserProvider";
 import { PageHeader } from "@/components/PageHeader";
@@ -68,6 +69,8 @@ export function DashboardPage() {
             </article>
           </section>
 
+          <BudgetOverview />
+
           <section className="dashboard-grid">
             <article className="panel expense-panel">
               <div className="panel-heading">
@@ -79,9 +82,9 @@ export function DashboardPage() {
               ) : (
                 <div className="expense-chart-layout">
                   <div className="donut-wrap" role="img" aria-label={`Biểu đồ tròn chi tiêu tháng này, tổng ${formatVND(expense)}`}>
-                    <ResponsiveContainer width="100%" height={190}>
+                    <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
-                        <Pie data={chartData} dataKey="amount" nameKey="name" innerRadius={52} outerRadius={76} paddingAngle={2} isAnimationActive={false}>
+                        <Pie data={chartData} dataKey="amount" nameKey="name" innerRadius="68%" outerRadius="92%" paddingAngle={2} isAnimationActive={false}>
                           {chartData.map((item, index) => <Cell key={item.name} fill={CHART_COLORS[index % CHART_COLORS.length]} />)}
                         </Pie>
                       </PieChart>
@@ -123,7 +126,7 @@ export function DashboardPage() {
               ) : (
                 <div className="goal-list">
                   {wishlist.slice(0, 4).map((wish, index) => {
-                    const progress = progressPercent(balance, wish.cost);
+                    const progress = progressPercent(wish.savedAmount, wish.cost);
                     const Icon = WISH_CATEGORY_ICONS[wish.category];
                     return (
                       <div className="goal-row" key={wish.id}>

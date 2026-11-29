@@ -67,13 +67,18 @@ Tạo dữ liệu mẫu trong local development: đăng ký tài khoản trướ
 
 Mọi thao tác ghi tài chính dùng Server Actions và Zod 4; DAL `requireUser()` xác thực phiên, còn truy vấn/mutations luôn gắn `userId`. `GET /api/transactions` giữ lại như Route Handler và trả 401 khi chưa đăng nhập. Bộ lọc giao dịch được lưu trên URL và áp dụng phía server. Số dư là tổng thu trừ tổng chi; tiến độ wishlist giới hạn trong 0–100%. Mỗi mục tiêu có hạn chót và gợi ý số tiền cần để dành mỗi tháng. Toast mốc 50%, 75% và 100% được ghi nhận để không lặp lại.
 
+Ngân sách được thiết lập theo danh mục cho từng tháng; dashboard hiển thị mức đã chi và cảnh báo khi chạm 80% hoặc 100% hạn mức. Giao dịch định kỳ (ví dụ lương hoặc tiền trọ) có thể tự tạo giao dịch theo tháng; mỗi mẫu định kỳ chỉ sinh tối đa một giao dịch trong một tháng. Thanh điều hướng desktop tự rút gọn nhãn bằng dấu ba chấm và chuyển sang chế độ chỉ biểu tượng khi bề rộng sidebar không đủ. Biểu đồ chi tiêu donut co giãn theo khung chứa, còn nhãn chú giải được giới hạn để tránh tràn/chồng lên biểu đồ.
+
 ## Checklist đề bài
 
 - ✅ Đăng ký/đăng nhập email-mật khẩu, đăng xuất, hồ sơ và dữ liệu riêng theo tài khoản.
 - ✅ GitHub OAuth được hỗ trợ; cần cấu hình OAuth client ID/secret để bật nút đăng nhập.
 - ✅ CRUD giao dịch với validate phía server, VND nguyên dương và danh mục theo đề.
+- ✅ Ngân sách theo danh mục/tháng, cảnh báo mức sử dụng 80% và 100%.
+- ✅ Giao dịch định kỳ có thể tự sinh theo tháng và chống sinh trùng.
 - ✅ CRUD wishlist, tiến độ giới hạn 0–100%, hạn chót và gợi ý tiết kiệm theo tháng.
 - ✅ Dashboard số dư, biểu đồ Recharts và bảng dữ liệu hỗ trợ trình đọc màn hình.
+- ✅ Giao diện responsive với nhãn sidebar tự rút gọn và biểu đồ chi tiêu co giãn.
 - ✅ Bộ lọc thời gian/danh mục/loại trên URL, thực hiện phía server.
 - ✅ Thông báo mốc tiết kiệm 50%/75%/100%, có kiểm thử hàm thuần.
 - ✅ Tính năng mở rộng: mục tiêu tiết kiệm có hạn chót và số tiền cần để dành hàng tháng.

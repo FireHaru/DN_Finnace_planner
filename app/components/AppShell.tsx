@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { ArrowLeftRight, ChartNoAxesCombined, Gift, LayoutDashboard, Leaf, LoaderCircle, Moon, Plus, Search, Sun, UserRound, X } from "lucide-react";
+import { ArrowLeftRight, ChartNoAxesCombined, Gift, LayoutDashboard, Leaf, LoaderCircle, Moon, PiggyBank, Plus, Search, Sun, UserRound, X } from "lucide-react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import type { AuthUser } from "@/lib/auth";
@@ -14,6 +14,7 @@ import { SignOutButton } from "@/components/SignOutButton";
 const NAV_ITEMS = [
   { href: "/", label: "Tổng quan", icon: LayoutDashboard },
   { href: "/giao-dich", label: "Giao dịch", icon: ArrowLeftRight },
+  { href: "/ngan-sach", label: "Ngân sách", icon: PiggyBank },
   { href: "/wishlist", label: "Mục tiêu", icon: Gift },
 ];
 
@@ -153,7 +154,7 @@ export function AppShell({ children, user }: { children: ReactNode; user: AuthUs
         <div className="workspace-label">KHÔNG GIAN CỦA BẠN</div>
         <nav className="side-nav" aria-label="Điều hướng chính">
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => (
-            <Link className={`nav-link ${pathname === href ? "active" : ""}`} href={href} key={href}>
+            <Link aria-label={label} className={`nav-link ${pathname === href ? "active" : ""}`} href={href} key={href} title={label}>
               <Icon size={18} strokeWidth={1.8} /> <span>{label}</span>
               {pathname === href && <span className="active-mark" />}
             </Link>
@@ -166,7 +167,7 @@ export function AppShell({ children, user }: { children: ReactNode; user: AuthUs
         </div>
         <button className="profile-card" type="button" onClick={openProfile} aria-label="Chỉnh sửa thông tin cá nhân">
           <ProfileAvatar className="" image={avatarImage} initials={initials} />
-          <div className="profile-copy"><strong>{displayName}</strong><span>{user.email}</span></div>
+          <div className="profile-copy"><strong>{displayName}</strong></div>
         </button>
       </aside>
 
