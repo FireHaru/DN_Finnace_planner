@@ -8,19 +8,21 @@ datasource db {
 }
 
 model User {
-  id            String        @id
-  name          String
-  email         String        @unique
-  emailVerified Boolean       @default(false)
-  image         String?
-  username      String?       @unique(map: "user_username_unique_idx")
-  createdAt     DateTime      @default(now()) @db.Timestamp(3)
-  updatedAt     DateTime      @default(now()) @updatedAt @db.Timestamp(3)
-  sessions      Session[]
-  accounts      Account[]
-  transactions  Transaction[]
-  wishlist      Wishlist[]
-  financeDataOwners FinanceDataOwner[]
+  id                    String                 @id
+  name                  String
+  email                 String                 @unique
+  emailVerified         Boolean                @default(false)
+  image                 String?
+  username              String?                @unique(map: "user_username_unique_idx")
+  createdAt             DateTime               @default(now()) @db.Timestamp(3)
+  updatedAt             DateTime               @default(now()) @updatedAt @db.Timestamp(3)
+  sessions              Session[]
+  accounts              Account[]
+  transactions          Transaction[]
+  wishlist              Wishlist[]
+  budgets               Budget[]
+  recurringTransactions RecurringTransaction[]
+  financeDataOwners     FinanceDataOwner[]
 
   @@map("user")
 }
@@ -34,7 +36,7 @@ model Session {
   ipAddress String?
   userAgent String?
   userId    String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([userId], map: "session_userId_idx")
   @@map("session")
@@ -73,20 +75,58 @@ model Verification {
 }
 
 model Transaction {
-  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId      String?   @map("user_id")
-  user        User?     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  type        String
-  amount      Decimal   @db.Decimal(18, 0)
-  description String    @db.VarChar(120)
-  category    String
-  date        DateTime  @db.Date
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  id             String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String?               @map("user_id")
+  user           User?                 @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  type           String
+  amount         Decimal               @db.Decimal(18, 0)
+  description    String                @db.VarChar(120)
+  category       String
+  date           DateTime              @db.Date
+  recurringId    String?               @map("recurring_id")
+  recurringMonth DateTime?             @map("recurring_month") @db.Date
+  recurring      RecurringTransaction? @relation(fields: [recurringId], references: [id], onDelete: SetNull)
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime              @default(now()) @map("updated_at") @db.Timestamptz(6)
 
+  @@unique([recurringId, recurringMonth], map: "transactions_recurring_month_unique")
   @@index([date(sort: Desc)], map: "transactions_date_idx")
   @@index([userId, date(sort: Desc)], map: "transactions_user_date_idx")
   @@map("transactions")
+}
+
+model Budget {
+  id           String   @id @default(cuid())
+  userId       String   @map("user_id")
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category     String
+  monthlyLimit Decimal  @map("monthly_limit") @db.Decimal(18, 0)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([userId, category], map: "budgets_user_category_unique")
+  @@index([userId], map: "budgets_user_id_idx")
+  @@map("budgets")
+}
+
+model RecurringTransaction {
+  id                 String        @id @default(cuid())
+  userId             String        @map("user_id")
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type               String
+  amount             Decimal       @db.Decimal(18, 0)
+  description        String        @db.VarChar(120)
+  category           String
+  dayOfMonth         Int           @map("day_of_month")
+  startDate          DateTime      @map("start_date") @db.Date
+  lastGeneratedMonth DateTime?     @map("last_generated_month") @db.Date
+  active             Boolean       @default(true)
+  transactions       Transaction[]
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([userId, active], map: "recurring_transactions_user_active_idx")
+  @@map("recurring_transactions")
 }
 
 model Wishlist {

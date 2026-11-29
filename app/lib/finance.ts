@@ -11,6 +11,8 @@ export const CATEGORIES = [
   "OTHER",
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
+export const EXPENSE_CATEGORIES = CATEGORIES.filter((category) => category !== "SALARY") as Exclude<Category, "SALARY">[];
+export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 export type TxType = "INCOME" | "EXPENSE";
 
 export const CATEGORY_LABEL: Record<Category, string> = {
@@ -76,6 +78,40 @@ export interface WishlistItem {
   deadline: string | null;
 }
 
+export interface BudgetItem {
+  id: string;
+  category: ExpenseCategory;
+  monthlyLimit: number;
+}
+
+export interface RecurringTransactionItem {
+  id: string;
+  type: TxType;
+  amount: number;
+  description: string;
+  category: Category;
+  dayOfMonth: number;
+  startDate: string;
+  active: boolean;
+}
+
+export type BudgetAlertLevel = "normal" | "warning" | "exceeded";
+
+export function budgetUsagePercent(spent: number, monthlyLimit: number) {
+  return monthlyLimit > 0 ? Math.max(0, (spent / monthlyLimit) * 100) : 0;
+}
+
+export function budgetAlertLevel(spent: number, monthlyLimit: number): BudgetAlertLevel {
+  const percent = budgetUsagePercent(spent, monthlyLimit);
+  return percent >= 100 ? "exceeded" : percent >= 80 ? "warning" : "normal";
+}
+
+export function monthlyOccurrenceDate(month: Date, dayOfMonth: number, startDate: Date) {
+  const lastDay = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 0)).getUTCDate();
+  const scheduled = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth(), Math.min(dayOfMonth, lastDay)));
+  return scheduled < startDate ? startDate : scheduled;
+}
+
 export const SAVINGS_MILESTONES = [50, 75, 100] as const;
 export type SavingsMilestone = (typeof SAVINGS_MILESTONES)[number];
 export interface MilestoneNotice {
@@ -103,6 +139,20 @@ export const wishlistSchema = z.object({
 
 export const contributionSchema = z.object({
   amount: moneySchema,
+});
+
+export const budgetSchema = z.object({
+  category: z.enum(EXPENSE_CATEGORIES),
+  monthlyLimit: moneySchema,
+});
+
+export const recurringTransactionSchema = z.object({
+  type: z.enum(["INCOME", "EXPENSE"]),
+  amount: moneySchema,
+  description: z.string().trim().min(1, "Mô tả không được để trống").max(120, "Tối đa 120 ký tự"),
+  category: z.enum(CATEGORIES),
+  dayOfMonth: z.coerce.number().int().min(1).max(31),
+  startDate: z.iso.date("Ngày bắt đầu không hợp lệ"),
 });
 
 export const idSchema = z.uuid();

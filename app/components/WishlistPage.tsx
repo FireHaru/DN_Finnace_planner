@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useFinance } from "@/components/FinanceProvider";
 import { MoneyInput } from "@/components/MoneyInput";
 import { WISH_CATEGORY_ICONS } from "@/components/wish-category-icons";
-import { availableBalanceOf, balanceOf, contributionSchema, formatMoneyInput, formatVND, moneyInputValue, monthlySavingNeeded, PRIORITY_LABEL, progressPercent, WISH_CATEGORIES, WISH_CATEGORY_LABEL, wishlistSchema, type Priority, type WishCategory, type WishlistItem } from "@/lib/finance";
+import { availableBalanceOf, contributionSchema, formatMoneyInput, formatVND, moneyInputValue, monthlySavingNeeded, PRIORITY_LABEL, progressPercent, WISH_CATEGORIES, WISH_CATEGORY_LABEL, wishlistSchema, type Priority, type WishCategory, type WishlistItem } from "@/lib/finance";
 
 const FILTERS: Array<"all" | WishCategory> = ["all", ...WISH_CATEGORIES];
 
@@ -20,10 +20,9 @@ export function WishlistPage() {
   const [adding, setAdding] = useState(false);
   const [funding, setFunding] = useState<WishlistItem | null>(null);
   const balance = availableBalanceOf(transactions, wishlist);
-  const totalBalance = balanceOf(transactions);
   const filtered = useMemo(() => wishlist.filter((wish) => category === "all" || wish.category === category), [wishlist, category]);
   const totals = wishlist.reduce((sum, wish) => sum + wish.cost, 0);
-  const savedGoals = wishlist.filter((wish) => progressPercent(totalBalance, wish.cost) >= 100).length;
+  const savedGoals = wishlist.filter((wish) => progressPercent(wish.savedAmount, wish.cost) >= 100).length;
 
   async function remove(wish: WishlistItem) {
     if (!window.confirm(`Xoá "${wish.name}" khỏi danh sách mục tiêu?`)) return;
@@ -63,7 +62,7 @@ export function WishlistPage() {
       ) : (
         <section className="wishlist-grid">
           {filtered.map((wish, index) => {
-            const progress = progressPercent(totalBalance, wish.cost);
+            const progress = progressPercent(wish.savedAmount, wish.cost);
             const monthlySaving = wish.deadline ? monthlySavingNeeded(wish.cost, wish.savedAmount, wish.deadline) : null;
             const Icon = WISH_CATEGORY_ICONS[wish.category];
             return (
@@ -76,7 +75,7 @@ export function WishlistPage() {
                   <div className="wish-progress-heading"><span>Đã bỏ vào quỹ {formatVND(wish.savedAmount)}</span><strong>{Math.round(progress)}%</strong></div>
                   <div className="progress-track wish-progress-track"><span style={{ width: `${progress}%` }} /></div>
                   {wish.deadline && <p className="wish-deadline-guidance">{monthlySaving === null ? "Đã quá hạn mục tiêu." : `Cần để dành ${formatVND(monthlySaving)} mỗi tháng · Hạn ${new Date(`${wish.deadline}T00:00:00`).toLocaleDateString("vi-VN")}`}</p>}
-                  <div className="wish-card-footer"><span>{progress >= 100 ? "Số dư hiện tại đã đủ mục tiêu 🎉" : `${formatVND(Math.max(wish.cost - totalBalance, 0))} còn lại theo số dư`}</span><div><button className="wish-fund-button" type="button" disabled={wish.savedAmount >= wish.cost} onClick={() => setFunding(wish)}><CirclePlus size={14} /> Bỏ tiền vào quỹ</button><button className="icon-button" type="button" aria-label={`Sửa ${wish.name}`} onClick={() => setEditing(wish)}><Pencil size={15} /></button><button className="icon-button delete-action" type="button" aria-label={`Xoá ${wish.name}`} onClick={() => void remove(wish)}><Trash2 size={15} /></button></div></div>
+                  <div className="wish-card-footer"><span>{progress >= 100 ? "Đã góp đủ cho mục tiêu 🎉" : `Còn thiếu ${formatVND(Math.max(wish.cost - wish.savedAmount, 0))}`}</span><div><button className="wish-fund-button" type="button" disabled={wish.savedAmount >= wish.cost} onClick={() => setFunding(wish)}><CirclePlus size={14} /> Bỏ tiền vào quỹ</button><button className="icon-button" type="button" aria-label={`Sửa ${wish.name}`} onClick={() => setEditing(wish)}><Pencil size={15} /></button><button className="icon-button delete-action" type="button" aria-label={`Xoá ${wish.name}`} onClick={() => void remove(wish)}><Trash2 size={15} /></button></div></div>
                 </div>
               </article>
             );

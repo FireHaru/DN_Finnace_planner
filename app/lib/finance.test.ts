@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   availableBalanceOf,
+  budgetAlertLevel,
+  budgetUsagePercent,
   formatMoneyInput,
   isInMonth,
   localDateInputValue,
   moneyInputValue,
   monthlySavingNeeded,
+  monthlyOccurrenceDate,
   newlyReachedMilestones,
   transactionSchema,
   wishlistSchema,
@@ -82,5 +85,25 @@ describe("isInMonth", () => {
       expect(wishlistSchema.safeParse(goal).success).toBe(false);
       expect(wishlistSchema.safeParse({ ...goal, deadline: localDateInputValue(futureDate) }).success).toBe(true);
     });
+  });
+});
+
+describe("monthly category budgets", () => {
+  it("warns at 80 percent and reports when the limit is reached", () => {
+    expect(budgetUsagePercent(800, 1_000)).toBe(80);
+    expect(budgetAlertLevel(799, 1_000)).toBe("normal");
+    expect(budgetAlertLevel(800, 1_000)).toBe("warning");
+    expect(budgetAlertLevel(1_000, 1_000)).toBe("exceeded");
+  });
+});
+
+describe("monthly recurring dates", () => {
+  it("clamps day 31 to the last day of shorter months", () => {
+    expect(monthlyOccurrenceDate(new Date("2026-02-01T00:00:00Z"), 31, new Date("2026-01-01T00:00:00Z")).toISOString().slice(0, 10)).toBe("2026-02-28");
+    expect(monthlyOccurrenceDate(new Date("2024-02-01T00:00:00Z"), 31, new Date("2024-01-01T00:00:00Z")).toISOString().slice(0, 10)).toBe("2024-02-29");
+  });
+
+  it("does not generate an occurrence before the schedule start date", () => {
+    expect(monthlyOccurrenceDate(new Date("2026-11-01T00:00:00Z"), 5, new Date("2026-11-12T00:00:00Z")).toISOString().slice(0, 10)).toBe("2026-11-12");
   });
 });

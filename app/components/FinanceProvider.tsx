@@ -9,6 +9,7 @@ import {
   deleteWishlistAction,
   saveTransactionAction,
   saveWishlistAction,
+  syncRecurringTransactionsAction,
 } from "@/lib/finance-actions";
 import type { FinanceActionResult } from "@/lib/finance-actions";
 
@@ -49,11 +50,12 @@ function announceMilestones(milestones: MilestoneNotice[]) {
 }
 
 async function loadFinance() {
+  const syncResult = unwrapAction(await syncRecurringTransactionsAction());
   const [transactions, wishlist] = await Promise.all([
     request<Transaction[]>("/api/transactions"),
     request<WishlistItem[]>("/api/wishlist"),
   ]);
-  return { transactions, wishlist };
+  return { transactions, wishlist, milestones: syncResult.milestones };
 }
 
 function errorMessage(cause: unknown) {
@@ -72,6 +74,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       setTransactions(data.transactions);
       setWishlist(data.wishlist);
       setError(null);
+      announceMilestones(data.milestones);
     } catch (cause) {
       setError(errorMessage(cause));
       throw cause;
@@ -86,6 +89,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         setTransactions(data.transactions);
         setWishlist(data.wishlist);
         setError(null);
+        announceMilestones(data.milestones);
       })
       .catch((cause: unknown) => {
         if (active) setError(errorMessage(cause));
@@ -119,8 +123,9 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const contributeToWish = useCallback(async (id: string, amount: number) => {
-    unwrapAction(await contributeToWishlistAction(id, amount));
+    const milestones = unwrapAction(await contributeToWishlistAction(id, amount));
     await refresh();
+    announceMilestones(milestones);
   }, [refresh]);
 
   const deleteWish = useCallback(async (id: string) => {

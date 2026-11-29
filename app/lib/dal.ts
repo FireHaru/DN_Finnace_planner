@@ -4,10 +4,14 @@ import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import {
   newlyReachedMilestones,
+  monthlyOccurrenceDate,
+  type BudgetItem,
+  type ExpenseCategory,
   type MilestoneNotice,
   type Priority,
   type SavingsMilestone,
   type Transaction,
+  type RecurringTransactionItem,
   type TxType,
   type WishCategory,
 } from "@/lib/finance";
@@ -114,6 +118,146 @@ export async function listTransactionsForUser(userId: string, filters: Transacti
   return rows.map(transactionDTO);
 }
 
+export async function listBudgetsForUser(userId: string): Promise<BudgetItem[]> {
+  const rows = await prisma.budget.findMany({ where: { userId }, orderBy: { category: "asc" } });
+  return rows.map((row) => ({
+    id: row.id,
+    category: row.category as ExpenseCategory,
+    monthlyLimit: Number(row.monthlyLimit),
+  }));
+}
+
+export async function saveBudget(userId: string, input: { category: ExpenseCategory; monthlyLimit: number }, id?: string) {
+  if (id) {
+    const updated = await prisma.budget.updateMany({
+      where: { id, userId },
+      data: { category: input.category, monthlyLimit: input.monthlyLimit, updatedAt: new Date() },
+    });
+    if (!updated.count) throw new Error("Không tìm thấy ngân sách.");
+    return;
+  }
+  await prisma.budget.upsert({
+    where: { userId_category: { userId, category: input.category } },
+    create: { userId, ...input },
+    update: { monthlyLimit: input.monthlyLimit, updatedAt: new Date() },
+  });
+}
+
+export async function deleteBudget(userId: string, id: string) {
+  const deleted = await prisma.budget.deleteMany({ where: { id, userId } });
+  if (!deleted.count) throw new Error("Không tìm thấy ngân sách.");
+}
+
+export async function listRecurringTransactionsForUser(userId: string): Promise<RecurringTransactionItem[]> {
+  const rows = await prisma.recurringTransaction.findMany({ where: { userId }, orderBy: { createdAt: "desc" } });
+  return rows.map((row) => ({
+    id: row.id,
+    type: row.type as TxType,
+    amount: Number(row.amount),
+    description: row.description,
+    category: row.category as Transaction["category"],
+    dayOfMonth: row.dayOfMonth,
+    startDate: row.startDate.toISOString().slice(0, 10),
+    active: row.active,
+  }));
+}
+
+export async function saveRecurringTransaction(
+  userId: string,
+  input: Omit<RecurringTransactionItem, "id" | "active">,
+) {
+  await prisma.recurringTransaction.create({
+    data: {
+      userId,
+      type: input.type,
+      amount: input.amount,
+      description: input.description,
+      category: input.category,
+      dayOfMonth: input.dayOfMonth,
+      startDate: new Date(`${input.startDate}T00:00:00.000Z`),
+    },
+  });
+}
+
+export async function deleteRecurringTransaction(userId: string, id: string) {
+  const deleted = await prisma.recurringTransaction.deleteMany({ where: { id, userId } });
+  if (!deleted.count) throw new Error("Không tìm thấy giao dịch định kỳ.");
+}
+
+function monthStart(date: Date) {
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
+}
+
+function shiftMonth(date: Date, offset: number) {
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + offset, 1));
+}
+
+export async function generateDueRecurringTransactions(userId: string, now = new Date()) {
+  const schedules = await prisma.recurringTransaction.findMany({ where: { userId, active: true } });
+  const localParts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const calendar = Object.fromEntries(localParts.map((part) => [part.type, part.value]));
+  const thisMonth = new Date(Date.UTC(Number(calendar.year), Number(calendar.month) - 1, 1));
+  const today = new Date(Date.UTC(Number(calendar.year), Number(calendar.month) - 1, Number(calendar.day)));
+  let generated = 0;
+  const milestones: MilestoneNotice[] = [];
+
+  for (const schedule of schedules) {
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM recurring_transactions WHERE id = ${schedule.id} FOR UPDATE`;
+      const current = await tx.recurringTransaction.findFirst({ where: { id: schedule.id, userId, active: true } });
+      if (!current) return { generated: 0, milestones: [] as MilestoneNotice[] };
+
+      const start = monthStart(current.startDate);
+      const startDate = new Date(`${current.startDate.toISOString().slice(0, 10)}T00:00:00.000Z`);
+      let month = current.lastGeneratedMonth ? shiftMonth(current.lastGeneratedMonth, 1) : start;
+      const due: { month: Date; date: Date }[] = [];
+
+      while (month <= thisMonth) {
+        if (month < start) {
+          month = start;
+          continue;
+        }
+        const date = monthlyOccurrenceDate(month, current.dayOfMonth, startDate);
+        if (date > today) break;
+        due.push({ month, date });
+        month = shiftMonth(month, 1);
+      }
+      if (!due.length) return { generated: 0, milestones: [] as MilestoneNotice[] };
+
+      await lockFinanceRows(tx);
+      for (const occurrence of due) {
+        await tx.transaction.create({
+          data: {
+            userId,
+            type: current.type,
+            amount: current.amount,
+            description: current.description,
+            category: current.category,
+            date: occurrence.date,
+            recurringId: current.id,
+            recurringMonth: occurrence.month,
+          },
+        });
+      }
+
+      const lastProcessed = due[due.length - 1]!.month;
+      await tx.recurringTransaction.update({
+        where: { id: current.id },
+        data: { lastGeneratedMonth: lastProcessed, updatedAt: now },
+      });
+      return { generated: due.length, milestones: [] as MilestoneNotice[] };
+    });
+    generated += result.generated;
+    milestones.push(...result.milestones);
+  }
+  return { generated, milestones };
+}
+
 export async function getWishlist() {
   const user = await requireUser();
   return listWishlistForUser(user.id);
@@ -144,30 +288,22 @@ async function currentBalance(tx: Prisma.TransactionClient, userId: string) {
 
 async function saveNewMilestones(
   tx: Prisma.TransactionClient,
-  userId: string,
-  previousBalance: number,
-  balance: number,
+  goal: { id: string; name: string; cost: { toString(): string }; savedAmount: { toString(): string }; notified: number[] },
+  contribution: number,
 ): Promise<MilestoneNotice[]> {
-  if (balance <= previousBalance) return [];
-
-  const goals = await tx.wishlist.findMany({
-    where: { userId },
-    select: { id: true, name: true, cost: true, notified: true },
-  });
-  const notices: MilestoneNotice[] = [];
-
-  for (const goal of goals) {
-    const levels = newlyReachedMilestones(previousBalance, balance, Number(goal.cost), goal.notified);
-    for (const milestone of levels) {
-      await tx.wishlist.update({
-        where: { id: goal.id },
-        data: { notified: { push: milestone } },
-      });
-      notices.push({ name: goal.name, milestone });
-    }
+  const levels = newlyReachedMilestones(
+    Number(goal.savedAmount),
+    Number(goal.savedAmount) + contribution,
+    Number(goal.cost),
+    goal.notified,
+  );
+  if (levels.length) {
+    await tx.wishlist.update({
+      where: { id: goal.id },
+      data: { notified: [...goal.notified, ...levels] },
+    });
   }
-
-  return notices;
+  return levels.map((milestone) => ({ name: goal.name, milestone }));
 }
 
 export async function saveTransaction(
@@ -177,7 +313,6 @@ export async function saveTransaction(
 ) {
   return prisma.$transaction(async (tx) => {
     await lockFinanceRows(tx);
-    const previousBalance = await currentBalance(tx, userId);
     if (id) {
       const current = await tx.transaction.findFirst({ where: { id, userId }, select: { id: true } });
       if (!current) throw new Error("Không tìm thấy giao dịch.");
@@ -204,18 +339,15 @@ export async function saveTransaction(
         },
       });
     }
-    const balance = await currentBalance(tx, userId);
-    return saveNewMilestones(tx, userId, previousBalance, balance);
+    return [] as MilestoneNotice[];
   });
 }
 export async function deleteTransaction(userId: string, id: string) {
   return prisma.$transaction(async (tx) => {
     await lockFinanceRows(tx);
-    const previousBalance = await currentBalance(tx, userId);
     const deleted = await tx.transaction.deleteMany({ where: { id, userId } });
     if (!deleted.count) throw new Error("Không tìm thấy giao dịch.");
-    const balance = await currentBalance(tx, userId);
-    return saveNewMilestones(tx, userId, previousBalance, balance);
+    return [] as MilestoneNotice[];
   });
 }
 
@@ -269,7 +401,7 @@ export async function contributeToWishlist(userId: string, id: string, amount: n
     await lockFinanceRows(tx);
     const goal = await tx.wishlist.findFirst({
       where: { id, userId },
-      select: { cost: true, savedAmount: true },
+      select: { id: true, name: true, cost: true, savedAmount: true, notified: true },
     });
     if (!goal) throw new Error("Không tìm thấy mục tiêu.");
 
@@ -287,5 +419,6 @@ export async function contributeToWishlist(userId: string, id: string, amount: n
       where: { id },
       data: { savedAmount: { increment: amount }, updatedAt: new Date() },
     });
+    return saveNewMilestones(tx, goal, amount);
   });
 }
